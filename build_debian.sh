@@ -5,7 +5,7 @@
 # Upstream's glibc builds are used: they need glibc 2.34 and libstdc++ from
 # GCC 11 (GLIBCXX_3.4.29), which every suite has (jammy is 2.35 / GCC 12).
 #
-# Produces: ouch_<ver>-<build>~griffo_<arch>.deb
+# Produces: ouch_<ver>-<build>~gaofn_<arch>.deb
 #
 # Usage: ./build_debian.sh <ouch_version> <build_version> [amd64|arm64|armhf|all]
 set -euo pipefail
@@ -58,8 +58,8 @@ build_architecture() {
         fi
     done
 
-    # One package for every suite; ~griffo keeps it below a distro's own build.
-    FULL_VERSION="${ouch_VERSION}-${BUILD_VERSION}~griffo_${build_arch}"
+    # One package for every suite; ~gaofn keeps it below a distro's own build.
+    FULL_VERSION="${ouch_VERSION}-${BUILD_VERSION}~gaofn_${build_arch}"
     echo "  Building $FULL_VERSION"
 
     docker build . -t "ouch-$build_arch" \

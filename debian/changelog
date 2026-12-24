@@ -1,5 +1,5 @@
-ouch (0.0.0-1~griffo) stable; urgency=medium
+ouch (0.0.0-1~gaofn) stable; urgency=medium
 
   * Placeholder, rewritten by build_src.sh.
 
- -- Dario Griffo <dariogriffo@gmail.com>  Thu, 24 Dec 2026 00:00:00 +0000
+ -- Fengnan Gao <gao.fengnan@gmail.com>  Thu, 24 Dec 2026 00:00:00 +0000

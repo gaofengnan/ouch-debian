@@ -1,13 +1,15 @@
-![GitHub Release](https://img.shields.io/github/v/release/dariogriffo/ouch-debian)
-![GitHub Release Date](https://img.shields.io/github/release-date/dariogriffo/ouch-debian)
+![GitHub Release](https://img.shields.io/github/v/release/gaofengnan/ouch-debian)
+![GitHub Release Date](https://img.shields.io/github/release-date/gaofengnan/ouch-debian)
 
 <img src="ouch-logo.png" alt="ouch" width="152" align="right">
 
 # ouch for Debian and Ubuntu
 
+> Fork of [dariogriffo/ouch-debian](https://github.com/dariogriffo/ouch-debian) (MIT); the original packaging is by Dario Griffo. Served at [deb.gaofn.xyz](https://deb.gaofn.xyz) for Debian 12 (bookworm) and 13 (trixie).
+
 This repository contains build scripts that produce **unofficial** Debian and
 Ubuntu packages (`.deb`) of the latest [ouch](https://github.com/ouch-org/ouch)
-release, hosted at [deb.griffo.io](https://deb.griffo.io).
+release, hosted at [deb.gaofn.xyz](https://deb.gaofn.xyz).
 
 ouch (Obvious Unified Compression Helper) compresses and decompresses files
 and directories with one command, picking the format from the file
@@ -56,8 +58,9 @@ packages, but not used to re-create RAR compression). Both texts are in
 
 ```sh
 sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://deb.griffo.io/EA0F721D231FDD3A0A17B9AC7808B4DD62C41256.asc | sudo gpg --dearmor --yes -o /etc/apt/keyrings/deb.griffo.io.gpg
-echo "deb [signed-by=/etc/apt/keyrings/deb.griffo.io.gpg] https://deb.griffo.io/apt $(lsb_release -sc 2>/dev/null) main" | sudo tee /etc/apt/sources.list.d/deb.griffo.io.list
+sudo curl -fsSL https://deb.gaofn.xyz/deb.gaofn.xyz.gpg -o /etc/apt/keyrings/deb.gaofn.xyz.gpg
+sudo curl -fsSL https://deb.gaofn.xyz/deb.gaofn.xyz.sources -o /etc/apt/sources.list.d/deb.gaofn.xyz.sources
+# Debian 12 (bookworm): fetch deb.gaofn.xyz-bookworm.sources instead
 sudo apt update
 sudo apt install ouch
 ```
@@ -65,7 +68,7 @@ sudo apt install ouch
 ### Manual installation
 
 1. Download the `.deb` for your architecture from the
-   [Releases](https://github.com/dariogriffo/ouch-debian/releases) page.
+   [Releases](https://github.com/gaofengnan/ouch-debian/releases) page.
 2. Install it:
 
 ```sh

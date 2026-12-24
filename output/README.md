@@ -1,5 +1,7 @@
 # ouch
 
+> Fork of [dariogriffo/ouch-debian](https://github.com/dariogriffo/ouch-debian) (MIT); the original packaging is by Dario Griffo. Served at [deb.gaofn.xyz](https://deb.gaofn.xyz) for Debian 12 (bookworm) and 13 (trixie).
+
 **Painless compression and decompression in the terminal.**
 
 `ouch` stands for **Obvious Unified Compression Helper**. It picks the
