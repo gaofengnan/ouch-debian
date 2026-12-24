@@ -1,0 +1,142 @@
+name: Build ouch for Debian and Ubuntu
+
+on:
+  workflow_dispatch:
+    inputs:
+      ouch_version:
+        description: The ouch version to package (e.g. 0.8.3).
+        type: string
+        required: true
+      build_version:
+        description: The build (packaging) version.
+        type: string
+        required: true
+      architecture:
+        description: Architecture to build (amd64, arm64, armhf, or 'all')
+        type: choice
+        default: 'all'
+        options:
+          - 'all'
+          - 'amd64'
+          - 'arm64'
+          - 'armhf'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ouch:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ouch-debian
+        uses: actions/checkout@v4
+
+      - name: Validate upstream license permits paid distribution
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./validate_license.sh ${{ inputs.ouch_version }}
+
+      - name: Build ouch
+        run: ./build_debian.sh ${{ inputs.ouch_version }} ${{ inputs.build_version }} ${{ inputs.architecture }}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifact
+          path: ouch_*.deb
+
+  # Install and run every package, under emulation for the ARM ones, on the
+  # oldest and newest suites before anything is released.
+  smoke:
+    name: Smoke test (${{ matrix.arch }}, ${{ matrix.image }})
+    needs: build-ouch
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJSON(inputs.architecture == 'all' && '["amd64","arm64","armhf"]' || format('["{0}"]', inputs.architecture)) }}
+        image: ['ubuntu:jammy', 'debian:bookworm', 'ubuntu:resolute', 'debian:sid']
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          name: artifact
+          path: debs
+
+      - name: Set up QEMU
+        if: matrix.arch != 'amd64'
+        uses: docker/setup-qemu-action@v3
+
+      - name: Install and run
+        run: |
+          case "${{ matrix.arch }}" in
+            amd64) platform=linux/amd64 ;;
+            arm64) platform=linux/arm64 ;;
+            armhf) platform=linux/arm/v7 ;;
+          esac
+          timeout 900 docker run --rm --platform "$platform" -v "$PWD/debs:/debs:ro" ${{ matrix.image }} bash -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq /debs/ouch_*_${{ matrix.arch }}.deb >/dev/null
+            ouch --version | grep -qx "ouch ${{ inputs.ouch_version }}"
+            if ldd /usr/bin/ouch | grep "not found"; then exit 1; fi
+            cd /tmp && mkdir -p in && seq 1 20000 > in/numbers.txt && echo hello > in/hello.txt
+            for ext in tar.gz zip 7z tar.zst tar.xz tar.bz3; do
+              ouch compress -y -q in "a.$ext"
+              ouch list "a.$ext" | grep -q hello.txt
+              rm -rf out && ouch decompress -y -q "a.$ext" --dir out
+              cmp in/numbers.txt out/in/numbers.txt
+            done
+            echo "ok on $(. /etc/os-release; echo $PRETTY_NAME) $(dpkg --print-architecture)"'
+
+  build-src:
+    name: Build Source Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ouch-debian
+        uses: actions/checkout@v4
+
+      - name: Install dpkg-dev
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends dpkg-dev devscripts wget ca-certificates
+
+      - name: Build source packages
+        run: ./build_src.sh ${{ inputs.ouch_version }} ${{ inputs.build_version }}
+
+      - name: Upload Source Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-artifact
+          path: |
+            ouch_*.dsc
+            ouch_*.orig.tar.gz
+            ouch_*.debian.tar.xz
+
+  release-ouch:
+    name: Release ouch for Debian and Ubuntu
+    if: ${{ !cancelled() && !failure() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    needs: [build-ouch, smoke, build-src]
+    steps:
+      - name: Download binary artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: artifact
+
+      - name: Download source artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: source-artifact
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          files: |
+            ouch_*.deb
+            ouch_*.dsc
+            ouch_*.orig.tar.gz
+            ouch_*.debian.tar.xz
+          name: ${{ inputs.ouch_version }}+${{ inputs.build_version }}
+          tag_name: ${{ inputs.ouch_version }}+${{ inputs.build_version }}
+          fail_on_unmatched_files: true

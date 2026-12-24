@@ -1,0 +1,21 @@
+Package: ouch
+Version: ouch_VERSION-BUILD_VERSION~griffo
+Architecture: SUPPORTED_ARCHITECTURES
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Section: utils
+Priority: optional
+Homepage: https://github.com/ouch-org/ouch
+Depends: libc6 (>= 2.34), libgcc-s1 (>= 4.3), libstdc++6 (>= 11)
+Description: painless compression and decompression in the terminal
+ ouch (Obvious Unified Compression Helper) compresses and decompresses files
+ and directories with one command, detecting the format from the file
+ extension: `ouch decompress a.zip b.tar.gz`, `ouch compress dir out.tar.zst`,
+ `ouch list archive.7z`. No flags to remember per format.
+ .
+ Supported formats: tar, zip, 7z, gz, xz, lzma, lzip, bz/bz2, bz3, lz4,
+ sz (Snappy), zst, br, and rar (decompress and list only). Everything is built in,
+ so no external compressor is needed.
+ .
+ The package includes the man pages and shell completions for bash, fish
+ and zsh. RAR support comes from RARLAB's UnRAR code, under the UnRAR
+ licence (see /usr/share/doc/ouch/copyright).

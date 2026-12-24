@@ -1,0 +1,14 @@
+ouch (FULL_VERSION) stable; urgency=low
+
+  ## 0.8.3 (2026-09-13)
+
+  - Hotfix based on 0.8.2: fixes `--version` for packages built from
+    source (#1073).
+
+  ## 0.8.2 (2026-08-31)
+
+  - Fixes `zip` archives that other tools can't read, a bug introduced in
+    0.8.0 (#1018).
+
+  The complete upstream changelog lives at
+  https://github.com/ouch-org/ouch/releases

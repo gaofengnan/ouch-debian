@@ -1,0 +1,53 @@
+#!/usr/bin/make -f
+# Repackage upstream's glibc release build for the host architecture.
+# Nothing is compiled: the binary, man pages and completions come from
+# ouch-<target>.tar.gz of the release named in debian/changelog.
+
+include /usr/share/dpkg/architecture.mk
+
+OUCH_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+TARGET_amd64 := x86_64-unknown-linux-gnu
+TARGET_arm64 := aarch64-unknown-linux-gnu
+TARGET_armhf := armv7-unknown-linux-gnueabihf
+TARGET  := $(TARGET_$(DEB_HOST_ARCH))
+RELEASE := ouch-$(TARGET)
+PKG     := debian/ouch
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+override_dh_auto_build:
+	@if [ -z "$(TARGET)" ]; then \
+		echo "Unsupported architecture $(DEB_HOST_ARCH): ouch-debian ships amd64, arm64 and armhf" >&2; \
+		exit 1; \
+	fi
+	wget -q "https://github.com/ouch-org/ouch/releases/download/$(OUCH_VERSION)/$(RELEASE).tar.gz"
+	tar -xzf "$(RELEASE).tar.gz"
+	rm -f "$(RELEASE).tar.gz"
+	for f in ouch man/ouch.1 completions/ouch.bash completions/ouch.fish completions/_ouch; do \
+		test -f "$(RELEASE)/$$f" || { echo "Unexpected tarball layout: $(RELEASE)/$$f not found" >&2; exit 1; }; \
+	done
+
+override_dh_auto_install:
+	install -D -m 755 "$(RELEASE)/ouch" $(PKG)/usr/bin/ouch
+	install -d $(PKG)/usr/share/man/man1
+	install -m 644 "$(RELEASE)"/man/*.1 $(PKG)/usr/share/man/man1/
+	install -D -m 644 "$(RELEASE)/completions/ouch.bash" $(PKG)/usr/share/bash-completion/completions/ouch
+	install -D -m 644 "$(RELEASE)/completions/ouch.fish" $(PKG)/usr/share/fish/vendor_completions.d/ouch.fish
+	install -D -m 644 "$(RELEASE)/completions/_ouch" $(PKG)/usr/share/zsh/vendor-completions/_ouch
+
+override_dh_auto_test:
+
+# Upstream ships its release build as-is; Depends are listed by hand in
+# debian/control (glibc 2.34, libstdc++ from GCC 11), like the Docker path.
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:
+
+override_dh_auto_clean:
+	rm -rf ouch-*-linux-gnu ouch-*-linux-gnueabihf ouch-*.tar.gz
